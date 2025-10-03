@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Dashboard</title>
+    <style>
+        .completed { background-color: #d4edda; }
+        .pending { background-color: #fff3cd; }
+        .sent { background-color: #cce5ff; }
+        table { width: 100%; }
+        th, td { padding: 8px; text-align: left; }
+    </style>
+</head>
+<body>
+    <h2>Image Processing Tasks</h2>
+    <table border="1">
+        <tr>
+            <th>ID</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Input</th>
+            <th>Result</th>
+            <th>Created</th>
+        </tr>
+        {% for task in tasks %}
+        <tr class="{{ task.status }}">
+            <td>{{ task.task_id }}</td>
+            <td>{{ task.task_type }}</td>
+            <td><strong>{{ task.status }}</strong></td>
+            <td>
+                {% if task.payload.image_id %}
+                    <small>{{ task.payload.image_id|truncatechars:25 }}</small><br>
+                {% endif %}
+                {% if task.payload.size %}
+                    Size: {{ task.payload.size }}<br>
+                {% endif %}
+                {% if task.payload.filter %}
+                    Filter: {{ task.payload.filter }}<br>
+                {% endif %}
+            </td>
+            <td>
+                {% if task.payload.result %}
+                    {% for key, value in task.payload.result.items %}
+                        <strong>{{ key }}:</strong> {{ value }}<br>
+                    {% endfor %}
+                {% else %}
+                    <em>Processing...</em>
+                {% endif %}
+            </td>
+            <td>{{ task.created_at|date:"M d, H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No tasks yet</td></tr>
+        {% endfor %}
+    </table>
+    <br>
+    <a href="{% url 'upload' %}">Upload New Image</a> | 
+    <a href="{% url 'tasks' %}">Refresh</a>
+</body>
+</html>

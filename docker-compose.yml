@@ -1,0 +1,89 @@
+
+
+services:
+
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    env_file: .env
+    volumes:
+      - ./postgres/data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+      - RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=-rabbit loopback_users []
+    volumes:
+      - ./rabbitmq:/etc/rabbitmq
+    networks:
+      - app-network
+
+  django-app:
+    build: ./django_app
+    container_name: django_app
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./django_app:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - rabbitmq
+      - postgres
+    env_file: .env
+    networks:
+      - app-network
+
+  resizer-service:
+    build: ./services/resizer_service
+    container_name: resizer-service
+    command: uvicorn app:app --host 0.0.0.0 --port 5001
+    volumes:
+      - ./services/resizer_service:/app
+    depends_on:
+      - rabbitmq
+    env_file: .env
+    networks:
+      - app-network
+
+  filter-service:
+    build: ./services/filter_service
+    container_name: filter-service
+    command: uvicorn app:app --host 0.0.0.0 --port 5002
+    volumes:
+      - ./services/filter_service:/app
+    depends_on:
+      - rabbitmq
+    env_file: .env
+    networks:
+      - app-network
+
+  metadata-service:
+    build: ./services/metadata_service
+    container_name: metadata-service
+    command: uvicorn app:app --host 0.0.0.0 --port 5003
+    volumes:
+      - ./services/metadata_service:/app
+    depends_on:
+      - rabbitmq
+    env_file: .env
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+
